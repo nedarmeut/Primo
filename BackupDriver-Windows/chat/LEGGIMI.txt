@@ -1,0 +1,42 @@
+BACKUP DEI DRIVER WINDOWS - DISM
+================================
+
+CONTENUTO
+---------
+Esporta-DriverOffline.ps1:
+  cerca installazioni Windows su unita' diverse dal sistema attivo, consente
+  di sceglierne una ed esporta i driver con DISM.
+
+Esporta-DriverSistemaAttivo.ps1:
+  esporta i driver dal Windows attualmente in esecuzione.
+
+I due file Avvia-*.cmd avviano facilmente i corrispondenti script. Se serve,
+lo script PowerShell richiede automaticamente l'elevazione tramite UAC.
+
+REQUISITI
+---------
+- Windows 10 o Windows 11
+- Windows PowerShell 5.1
+- DISM, incluso in Windows
+- Privilegi amministrativi
+
+UTILIZZO
+--------
+Estrarre tutti i file nella stessa cartella e avviare il CMD desiderato.
+
+Per la destinazione:
+- premere INVIO per aprire la finestra grafica;
+- oppure digitare un percorso completo, anche se non esiste ancora.
+
+La cartella mancante viene creata. Se non e' vuota, viene richiesta conferma.
+Nella destinazione viene salvato anche un log dell'output di DISM.
+
+LIMITI
+------
+DISM esporta i pacchetti di terze parti presenti nel Driver Store e basati su
+file INF. Non esporta applicazioni OEM, programmi accessori o installatori
+EXE/MSI esterni al pacchetto INF.
+
+Per un disco potenzialmente danneggiato e' consigliabile salvare il backup su
+un altro supporto. Lo script offline avvisa se origine e destinazione sono sullo
+stesso volume.
