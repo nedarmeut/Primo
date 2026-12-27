@@ -3,10 +3,24 @@
 in un foglio di calcolo (XLSX) e in un CSV.
 
 Uso:
-    python3 md_to_sheet.py <cartella_file_md> [-o nome_output]
+    python3 md_to_sheet.py <cartella_file_md> [-o nome_output] [--riscrivi]
 
 Esempio:
-    python3 md_to_sheet.py ./esempi -o interventi
+    python3 md_to_sheet.py ./markor -o interventi
+
+Comportamento:
+    - Se interventi.xlsx/csv non esistono, vengono creati con tutti gli
+      interventi trovati.
+    - Se esistono GIA', le righe preesistenti vengono lette e nel foglio
+      vengono aggiunti SOLO gli interventi nuovi: quelli gia' presenti
+      (stessi data, cliente, intervento, ore, materiale, note) non vengono
+      duplicati. Il comando e' quindi ripetibile senza creare duplicati.
+    - Con --riscrivi il foglio esistente viene ignorato e ricreato da zero
+      solo dai file .md presenti nella cartella.
+
+Produce:
+    interventi.xlsx  (Excel / LibreOffice Calc)
+    interventi.csv   (importabile in qualsiasi foglio di calcolo)
 """
 
 import argparse
@@ -69,6 +83,53 @@ def parse_file(percorso):
     }
 
 
+def normalizza_riga(valori):
+    """Uniforma una riga letta da XLSX/CSV allo stesso formato delle righe
+    estratte dai file .md (stringhe pulite, ore numeriche, data ISO)."""
+    riga = {}
+    for i, campo in enumerate(CAMPI):
+        v = valori[i] if i < len(valori) else None
+        if v is None:
+            v = ""
+        if campo == "data" and isinstance(v, datetime):
+            v = v.strftime("%Y-%m-%d")
+        riga[campo] = v
+    ore = riga["ore"]
+    if ore == "":
+        riga["ore"] = 0.0
+    elif not isinstance(ore, float):
+        riga["ore"] = float(str(ore).replace(",", "."))
+    for campo in ("data", "cliente", "intervento", "materiale", "note"):
+        riga[campo] = str(riga[campo]).strip()
+    return riga
+
+
+def chiave(riga):
+    """Identita' di un intervento ai fini anti-duplicato."""
+    return tuple(riga[c] for c in CAMPI)
+
+
+def leggi_esistenti(xlsx_path, csv_path):
+    """Legge le righe gia' presenti nel foglio esistente.
+    L'XLSX e' la sorgente principale; il CSV solo se l'XLSX non c'e'."""
+    if xlsx_path.exists():
+        from openpyxl import load_workbook
+        wb = load_workbook(xlsx_path)
+        ws = wb.active
+        righe = []
+        for val in ws.iter_rows(min_row=2, values_only=True):
+            if val is None or all(v is None for v in val):
+                continue
+            righe.append(normalizza_riga(list(val)))
+        return righe, xlsx_path.name
+    if csv_path.exists():
+        with csv_path.open(newline="", encoding="utf-8-sig") as f:
+            reader = csv.reader(f)
+            next(reader, None)
+            return [normalizza_riga(row) for row in reader if row], csv_path.name
+    return [], None
+
+
 def scrivi_csv(righe, percorso):
     with percorso.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=CAMPI)
@@ -104,6 +165,8 @@ def main():
     parser.add_argument("cartella", type=Path, help="Cartella con i file .md")
     parser.add_argument("-o", "--output", default="interventi",
                         help="Nome base dei file di output (default: interventi)")
+    parser.add_argument("--riscrivi", action="store_true",
+                        help="Ignora il foglio esistente e ricrea tutto da zero")
     args = parser.parse_args()
 
     file_md = sorted(args.cartella.glob("*.md"))
@@ -116,26 +179,43 @@ def main():
             righe.append(parse_file(f))
         except ValueError as e:
             errori.append(str(e))
-    righe.sort(key=lambda r: (r["data"], r["_file"]))
-
     for e in errori:
         print(f"ATTENZIONE: {e}", file=sys.stderr)
     if not righe:
         sys.exit("Nessun intervento valido estratto.")
 
-    csv_path = args.output + ".csv"
-    scrivi_csv(righe, Path(csv_path))
-    print(f"Creato {csv_path} ({len(righe)} righe)")
+    xlsx_path = Path(args.output + ".xlsx")
+    csv_path = Path(args.output + ".csv")
+
+    esistenti, fonte = ([], None) if args.riscrivi else leggi_esistenti(xlsx_path, csv_path)
+    if fonte:
+        print(f"Foglio esistente letto da {fonte}: {len(esistenti)} righe")
+
+    viste = {chiave(r) for r in esistenti}
+    da_aggiungere = []
+    for r in righe:
+        k = chiave(r)
+        if k in viste:
+            continue
+        viste.add(k)
+        da_aggiungere.append(r)
+
+    tutte = esistenti + da_aggiungere
+    tutte.sort(key=lambda r: (r["data"], r["cliente"], r["intervento"]))
+
+    scrivi_csv(tutte, csv_path)
+    print(f"Creato {csv_path} ({len(tutte)} righe)")
     try:
-        xlsx_path = args.output + ".xlsx"
-        scrivi_xlsx(righe, Path(xlsx_path))
-        print(f"Creato {xlsx_path} ({len(righe)} righe)")
+        scrivi_xlsx(tutte, xlsx_path)
+        print(f"Creato {xlsx_path} ({len(tutte)} righe)")
     except ImportError:
         print("openpyxl non installato: salvo solo il CSV. "
               "Per il file XLSX esegui: pip install openpyxl")
 
-    totale = sum(r["ore"] for r in righe)
-    print(f"Totale ore: {totale:g}")
+    saltate = len(righe) - len(da_aggiungere)
+    print(f"Nuovi interventi aggiunti: {len(da_aggiungere)}; "
+          f"gia' presenti (saltati): {saltate}; totale nel foglio: {len(tutte)}")
+    print(f"Totale ore: {sum(float(r['ore']) for r in tutte):g}")
 
 
 if __name__ == "__main__":
