@@ -1,1 +1,0 @@
-pnputil /add-driver "D:\BackupDriver\*.inf" /subdirs /install
