@@ -9,12 +9,22 @@ from stati_capitali_core import (
     COPPIE,
     LETTERE,
     TestIncompleto,
+    controlla_risposte,
     nuova_versione,
     valuta_risposte,
 )
 
 
 class TestNuovaVersione(unittest.TestCase):
+    def test_elenco_contiene_20_coppie_senza_quelle_rimosse(self):
+        rimosse = {
+            ("Iraq", "Baghdad"),
+            ("Israele", "Gerusalemme"),
+            ("Kazakistan", "Nursultan"),
+        }
+        self.assertEqual(len(COPPIE), 20)
+        self.assertTrue(rimosse.isdisjoint(COPPIE))
+
     def test_contiene_tutti_gli_stati_e_le_capitali(self):
         for seed in range(25):
             with self.subTest(seed=seed):
@@ -68,6 +78,25 @@ class TestValutazioneRisposte(unittest.TestCase):
         self.assertEqual(
             valuta_risposte(self.versione, risposte), len(COPPIE) - 1
         )
+
+    def test_controllo_restituisce_gli_esiti_per_le_evidenze(self):
+        risposte = self.corrette.copy()
+        for indice in (0, 1):
+            risposte[indice] = next(
+                lettera for lettera in LETTERE if lettera != risposte[indice]
+            )
+        punteggio, esiti = controlla_risposte(self.versione, risposte)
+        attesi = [True] * len(COPPIE)
+        attesi[0] = False
+        attesi[1] = False
+        self.assertEqual(punteggio, len(COPPIE) - 2)
+        self.assertEqual(esiti, tuple(attesi))
+
+    def test_controllo_dettagliato_rifiuta_risposte_incomplete(self):
+        risposte = self.corrette.copy()
+        risposte[0] = ""
+        with self.assertRaises(TestIncompleto):
+            controlla_risposte(self.versione, risposte)
 
     def test_accetta_minuscole_e_spazi(self):
         risposte = [f"  {risposta.lower()}  " for risposta in self.corrette]

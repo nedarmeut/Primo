@@ -11,9 +11,16 @@ from stati_capitali_core import (
     COPPIE,
     LETTERE,
     TestIncompleto,
+    controlla_risposte,
     nuova_versione,
-    valuta_risposte,
 )
+
+TESTO_NEUTRO = "#1A3A5C"
+SFONDO_NEUTRO = "#FFFFFF"
+TESTO_CORRETTO = "#176B52"
+SFONDO_CORRETTO = "#DDF3E4"
+TESTO_ERRATO = "#A93226"
+SFONDO_ERRATO = "#FCE4E0"
 
 
 def avvia_gui():
@@ -134,10 +141,18 @@ def avvia_gui():
                 len(proposto) == 1 and proposto.upper() in LETTERE
             )
 
+        def _ripristina_campi(self):
+            for campo in self.campi:
+                campo.configure(
+                    foreground=TESTO_NEUTRO,
+                    background=SFONDO_NEUTRO,
+                )
+
         def _risposta_modificata(self, *_args):
             if not self._costruzione:
+                self._ripristina_campi()
                 self.risultato_var.set("")
-                self.etichetta_risultato.configure(foreground="#1A3A5C")
+                self.etichetta_risultato.configure(foreground=TESTO_NEUTRO)
 
         def _costruisci_tabella(self):
             for widget in self.tabella.winfo_children():
@@ -182,11 +197,19 @@ def avvia_gui():
                     pady=5,
                 ).grid(row=indice, column=1, sticky="nsew")
 
-                campo = ttk.Entry(
+                campo = tk.Entry(
                     self.tabella,
                     textvariable=variabile,
                     justify="center",
                     width=8,
+                    font=("Helvetica", 11),
+                    foreground=TESTO_NEUTRO,
+                    background=SFONDO_NEUTRO,
+                    relief="solid",
+                    borderwidth=1,
+                    highlightthickness=1,
+                    highlightbackground="#B7D8CB",
+                    highlightcolor="#1E7A5A",
                     validate="key",
                     validatecommand=(self._valida_comando, "%P"),
                 )
@@ -220,9 +243,10 @@ def avvia_gui():
                 self.campi[0].focus_set()
 
         def verifica(self):
+            self._ripristina_campi()
             risposte = [variabile.get() for variabile in self.variabili]
             try:
-                punteggio = valuta_risposte(self.versione, risposte)
+                punteggio, esiti = controlla_risposte(self.versione, risposte)
             except TestIncompleto as errore:
                 self.risultato_var.set(
                     "Test incompleto: nessun punteggio calcolato."
@@ -232,6 +256,18 @@ def avvia_gui():
                     "Test incompleto", str(errore), parent=self
                 )
                 return
+
+            for campo, esito in zip(self.campi, esiti):
+                if esito:
+                    campo.configure(
+                        foreground=TESTO_CORRETTO,
+                        background=SFONDO_CORRETTO,
+                    )
+                else:
+                    campo.configure(
+                        foreground=TESTO_ERRATO,
+                        background=SFONDO_ERRATO,
+                    )
 
             self.risultato_var.set(
                 f"Risposte esatte: {punteggio} / {len(COPPIE)}"

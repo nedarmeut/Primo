@@ -1,7 +1,7 @@
 # Test interattivo — Stati e Capitali d'Asia
 
-Applicazione desktop con gli stessi 23 Stati e Capitali dei test stampabili.
-Funziona offline e usa solo la libreria standard di Python.
+Applicazione desktop con 20 Stati e Capitali d'Asia. Iraq, Israele e Kazakistan
+sono esclusi. Funziona offline e usa solo la libreria standard di Python.
 
 ## Avvio
 
@@ -17,24 +17,25 @@ per Windows, Tkinter è normalmente già incluso.
 ## Uso
 
 1. All'avvio Stati e Capitali sono già mischiati. Le Capitali sono identificate
-   dalle lettere **A-W**.
+   dalle lettere **A-T**.
 2. Nella colonna **LETTERA**, accanto a ogni Stato, scrivi la lettera della
    Capitale corretta. Sono accettate sia maiuscole sia minuscole.
 3. Premi **Verifica risposte**.
    - Se manca anche una sola risposta, compare un avviso e **nessun punteggio**
      viene calcolato o mostrato.
-   - Solo con tutte le 23 risposte valide compare **Risposte esatte: X / 23**.
+   - Solo con tutte le 20 risposte valide compare **Risposte esatte: X / 20**.
+   - Le risposte esatte sono evidenziate **in verde**, quelle errate **in rosso**.
 4. Premi **Nuova versione casuale** per mischiare nuovamente entrambe le colonne,
    cancellare le risposte e azzerare il risultato.
 
-Modificando una risposta dopo la verifica, il punteggio precedente viene nascosto
-perché non è più riferito allo stato attuale del test. Come nei test stampabili,
-il mischiamento evita che uno Stato compaia sulla stessa riga della propria Capitale.
+Modificando una risposta dopo la verifica, il punteggio e le evidenze colorate
+vengono ripristinati perché non sono più riferiti allo stato attuale del test.
+Il mischiamento evita che uno Stato compaia sulla stessa riga della propria Capitale.
 
 ## File
 
 - `test_stati_capitali_gui.pyw`: finestra grafica e interazione con il testando.
-- `stati_capitali_core.py`: elenco delle coppie, mischiamento e calcolo del punteggio.
+- `stati_capitali_core.py`: elenco delle coppie, mischiamento e controllo delle risposte.
 - `test_stati_capitali_core.py`: test automatici della logica.
 
 Per modificare Stati o Capitali, aggiorna la lista `COPPIE` in

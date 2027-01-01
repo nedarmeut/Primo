@@ -25,9 +25,6 @@ COPPIE = [
     ("India", "New Delhi"),
     ("Indonesia", "Giacarta"),
     ("Iran", "Teheran"),
-    ("Iraq", "Baghdad"),
-    ("Israele", "Gerusalemme"),
-    ("Kazakistan", "Nursultan"),
 ]
 
 LETTERE = tuple(string.ascii_uppercase[:len(COPPIE)])
@@ -69,7 +66,7 @@ def nuova_versione(rng=None, precedente=None):
             return versione
 
 
-def valuta_risposte(versione, risposte):
+def _normalizza_risposte(versione, risposte):
     if len(risposte) != len(versione.stati):
         raise TestIncompleto(
             f"Inserisci una risposta per ognuna delle {len(COPPIE)} righe. "
@@ -83,8 +80,18 @@ def valuta_risposte(versione, risposte):
             f"in ognuna delle {len(COPPIE)} righe. "
             "Il punteggio viene mostrato solo a test completato."
         )
+    return normalizzate
 
-    return sum(
+
+def controlla_risposte(versione, risposte):
+    normalizzate = _normalizza_risposte(versione, risposte)
+    esiti = tuple(
         risposta == corretta
         for risposta, corretta in zip(normalizzate, versione.risposte_corrette())
     )
+    return sum(esiti), esiti
+
+
+def valuta_risposte(versione, risposte):
+    punteggio, _esiti = controlla_risposte(versione, risposte)
+    return punteggio
