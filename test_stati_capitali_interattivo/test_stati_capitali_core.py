@@ -38,6 +38,17 @@ class TestNuovaVersione(unittest.TestCase):
                     versione.capitali, [capitale for _, capitale in COPPIE]
                 )
 
+    def test_capitale_corretta_corrisponde_allo_stato_della_riga(self):
+        capitale_per_stato = dict(COPPIE)
+        for seed in range(25):
+            with self.subTest(seed=seed):
+                versione = nuova_versione(random.Random(seed))
+                for stato in versione.stati:
+                    self.assertEqual(
+                        versione.capitale_corretta(stato),
+                        capitale_per_stato[stato],
+                    )
+
     def test_nessuna_capitale_e_accanto_al_proprio_stato(self):
         capitale_per_stato = dict(COPPIE)
         for seed in range(100):

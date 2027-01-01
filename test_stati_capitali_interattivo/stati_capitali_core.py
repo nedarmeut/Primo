@@ -40,8 +40,11 @@ class VersioneTest:
     stati: tuple
     capitali: tuple
 
+    def capitale_corretta(self, stato):
+        return CAPITALE_PER_STATO[stato]
+
     def lettera_corretta(self, stato):
-        capitale = CAPITALE_PER_STATO[stato]
+        capitale = self.capitale_corretta(stato)
         return LETTERE[self.capitali.index(capitale)]
 
     def risposte_corrette(self):

@@ -25,11 +25,14 @@ per Windows, Tkinter è normalmente già incluso.
      viene calcolato o mostrato.
    - Solo con tutte le 20 risposte valide compare **Risposte esatte: X / 20**.
    - Le risposte esatte sono evidenziate **in verde**, quelle errate **in rosso**.
+   - Nella colonna **CAPITALE CORRETTA**, accanto a ogni Capitale mischiata,
+     compare la Capitale effettiva dello Stato presente in quella riga.
 4. Premi **Nuova versione casuale** per mischiare nuovamente entrambe le colonne,
    cancellare le risposte e azzerare il risultato.
 
-Modificando una risposta dopo la verifica, il punteggio e le evidenze colorate
-vengono ripristinati perché non sono più riferiti allo stato attuale del test.
+Modificando una risposta dopo la verifica, il punteggio viene azzerato mentre
+le evidenze colorate e le Capitali corrette vengono nascoste perché non sono più
+riferite allo stato attuale del test.
 Il mischiamento evita che uno Stato compaia sulla stessa riga della propria Capitale.
 
 ## File

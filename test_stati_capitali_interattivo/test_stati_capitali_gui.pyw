@@ -31,12 +31,13 @@ def avvia_gui():
         def __init__(self):
             super().__init__()
             self.title("Stati e Capitali d'Asia - Test interattivo")
-            self.geometry("860x740")
-            self.minsize(700, 500)
+            self.geometry("1120x740")
+            self.minsize(940, 500)
             self.rng = random.Random()
             self.versione = None
             self.variabili = []
             self.campi = []
+            self.etichette_correzione = []
             self._costruzione = False
             self._valida_comando = self.register(self._valida_lettera)
             self._costruisci_interfaccia()
@@ -62,7 +63,7 @@ def avvia_gui():
                     f"Il punteggio sarà calcolato solo quando tutte le {len(COPPIE)} "
                     "risposte saranno presenti."
                 ),
-                wraplength=800,
+                wraplength=1060,
                 justify="center",
                 anchor="center",
             ).grid(row=1, column=0, sticky="ew", pady=(6, 0))
@@ -141,16 +142,18 @@ def avvia_gui():
                 len(proposto) == 1 and proposto.upper() in LETTERE
             )
 
-        def _ripristina_campi(self):
+        def _ripristina_verifica(self):
             for campo in self.campi:
                 campo.configure(
                     foreground=TESTO_NEUTRO,
                     background=SFONDO_NEUTRO,
                 )
+            for etichetta in self.etichette_correzione:
+                etichetta.configure(text="")
 
         def _risposta_modificata(self, *_args):
             if not self._costruzione:
-                self._ripristina_campi()
+                self._ripristina_verifica()
                 self.risultato_var.set("")
                 self.etichetta_risultato.configure(foreground=TESTO_NEUTRO)
 
@@ -159,10 +162,14 @@ def avvia_gui():
                 widget.destroy()
             self.variabili = []
             self.campi = []
+            self.etichette_correzione = []
             self.tabella.columnconfigure(1, weight=1)
             self.tabella.columnconfigure(3, weight=1)
+            self.tabella.columnconfigure(4, weight=1)
 
-            for colonna, testo in enumerate(("N°", "STATO", "LETTERA", "CAPITALE")):
+            for colonna, testo in enumerate(
+                ("N°", "STATO", "LETTERA", "CAPITALE", "CAPITALE CORRETTA")
+            ):
                 tk.Label(
                     self.tabella,
                     text=testo,
@@ -225,6 +232,21 @@ def avvia_gui():
                     pady=5,
                 ).grid(row=indice, column=3, sticky="nsew")
 
+                etichetta_correzione = tk.Label(
+                    self.tabella,
+                    text="",
+                    background=sfondo,
+                    foreground=TESTO_NEUTRO,
+                    font=("Helvetica", 11, "bold"),
+                    anchor="w",
+                    padx=10,
+                    pady=5,
+                )
+                etichetta_correzione.grid(
+                    row=indice, column=4, sticky="nsew"
+                )
+                self.etichette_correzione.append(etichetta_correzione)
+
         def nuova_versione(self):
             self._costruzione = True
             self.versione = nuova_versione(self.rng, self.versione)
@@ -243,7 +265,7 @@ def avvia_gui():
                 self.campi[0].focus_set()
 
         def verifica(self):
-            self._ripristina_campi()
+            self._ripristina_verifica()
             risposte = [variabile.get() for variabile in self.variabili]
             try:
                 punteggio, esiti = controlla_risposte(self.versione, risposte)
@@ -257,7 +279,12 @@ def avvia_gui():
                 )
                 return
 
-            for campo, esito in zip(self.campi, esiti):
+            for campo, etichetta, stato, esito in zip(
+                self.campi,
+                self.etichette_correzione,
+                self.versione.stati,
+                esiti,
+            ):
                 if esito:
                     campo.configure(
                         foreground=TESTO_CORRETTO,
@@ -268,6 +295,9 @@ def avvia_gui():
                         foreground=TESTO_ERRATO,
                         background=SFONDO_ERRATO,
                     )
+                etichetta.configure(
+                    text=self.versione.capitale_corretta(stato)
+                )
 
             self.risultato_var.set(
                 f"Risposte esatte: {punteggio} / {len(COPPIE)}"
